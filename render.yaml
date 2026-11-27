@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: syn-ai-studio
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    maxShutdownDelaySeconds: 120
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SYN_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: SYN_WEB_MODE
+        value: model
+      - key: SYN_AUDIT_WORKERS
+        value: "2"
