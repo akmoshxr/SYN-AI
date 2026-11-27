@@ -192,12 +192,22 @@ def _extract_batch(batch, llm):
         if item is None and not anchor:
             continue
         fields = {k: v for k, v in (item or {}).items() if k in ExtractedRequirement.model_fields}
-        # Some models emit optional array fields as a single string despite the
-        # requested schema. Preserve the content and adapt it to our contract.
+        # Some models emit optional array fields as a string or null despite
+        # the requested schema. Normalize those values so one malformed
+        # optional field does not stop extraction of the whole document.
         for key in ("constraints", "dependencies"):
             value = fields.get(key)
-            if isinstance(value, str):
+            if value is None:
+                fields[key] = []
+            elif isinstance(value, str):
                 fields[key] = [value] if value.strip() else []
+            elif not isinstance(value, list):
+                fields[key] = [str(value)]
+            else:
+                fields[key] = [
+                    item if isinstance(item, str) else str(item)
+                    for item in value if item is not None
+                ]
         fields.update(quote=block["text"], source_id=block["id"], original_id=anchor[1] if anchor else None)
         fields["summary"] = fields.get("summary") or block["text"]
         row = ExtractedRequirement.model_validate(fields).model_dump()
