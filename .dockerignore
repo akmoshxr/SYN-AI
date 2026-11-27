@@ -1,0 +1,11 @@
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+.git/
+.DS_Store
+output/
+backend/static/*.bak
+tests/
+benchmark/
