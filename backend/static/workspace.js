@@ -118,7 +118,7 @@ function upload(){
 async function submitAudit(event){
   event.preventDefault(); const stamp=generation, form=event.target, data=new FormData();
   if(event.submitter.value==='example') data.append('example','true');
-  else {const f=$('#source').files[0]; if(!f || f.size>5242880){message('Выберите файл до 5 МиБ');return} data.append('file',f);}
+  else {const f=$('#source').files[0]; if(!f || f.size>16777216){message('Выберите файл до 16 МиБ');return} data.append('file',f);}
   if($('#doc').value) data.append('document_id',$('#doc').value);
   auditProgress={status:'uploading',progress:1,stage:'Загрузка файла'};render();
   try{

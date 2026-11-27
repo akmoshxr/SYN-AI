@@ -34,7 +34,8 @@ MODE = os.getenv("SYN_WEB_MODE", "rules")
 if MODE not in {"rules", "model"}:
     raise ValueError("SYN_WEB_MODE должен быть rules или model")
 SAMPLE = ROOT / "examples/transfers-v1.1.md"
-LIMIT = 5 * 1024 * 1024
+UPLOAD_LIMIT = 16 * 1024 * 1024
+REVISION_LIMIT = 5 * 1024 * 1024
 jobs_lock = Lock()
 JOBS = {}
 local_single_slot = MODE == "model" and os.getenv("SYN_PROVIDER") == "local"
@@ -229,9 +230,9 @@ def create_audit(file: UploadFile | None = File(None), example: bool = Form(Fals
     name = SAMPLE.name if example else Path(file.filename or "").name
     if Path(name).suffix.lower() not in {".md", ".txt", ".pdf", ".docx"} or len(name) > 180:
         raise HTTPException(422, "Поддерживаются MD, TXT, PDF и DOCX с именем до 180 символов")
-    source = SAMPLE.read_bytes() if example else file.file.read(LIMIT + 1)
-    if len(source) > LIMIT:
-        raise HTTPException(413, "Файл превышает 5 МиБ")
+    source = SAMPLE.read_bytes() if example else file.file.read(UPLOAD_LIMIT + 1)
+    if len(source) > UPLOAD_LIMIT:
+        raise HTTPException(413, "Файл превышает 16 МиБ")
     if not source:
         raise HTTPException(422, "Файл пуст")
     # Check schema and ownership before running an expensive model.
@@ -295,9 +296,9 @@ def start_audit_job(file: UploadFile | None = File(None), example: bool = Form(F
     name = SAMPLE.name if example else Path(file.filename or "").name
     if Path(name).suffix.lower() not in {".md", ".txt", ".pdf", ".docx"} or len(name) > 180:
         raise HTTPException(422, "Поддерживаются MD, TXT, PDF и DOCX с именем до 180 символов")
-    source = SAMPLE.read_bytes() if example else file.file.read(LIMIT + 1)
-    if len(source) > LIMIT:
-        raise HTTPException(413, "Файл превышает 5 МиБ")
+    source = SAMPLE.read_bytes() if example else file.file.read(UPLOAD_LIMIT + 1)
+    if len(source) > UPLOAD_LIMIT:
+        raise HTTPException(413, "Файл превышает 16 МиБ")
     if not source:
         raise HTTPException(422, "Файл пуст")
     docs = remote("GET", "/rest/v1/syn_documents", who[0], params={
@@ -492,7 +493,7 @@ def revision_draft(audit_id: UUID, body: RevisionRequest | None = None, who=Depe
         content = content[:start] + patch.replacement + content[end:]
         applied.append(patch)
     applied.reverse()
-    if len(content.encode("utf-8")) > LIMIT:
+    if len(content.encode("utf-8")) > REVISION_LIMIT:
         raise HTTPException(422, "Предложенная редакция превышает допустимый размер")
     return RevisionDraft(content=content, source_content=original, filename=filename,
                          applied=applied, unresolved=unresolved)
